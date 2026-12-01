@@ -14,7 +14,7 @@ VertexId Digraph::addVertex() {
     return successors_.size() - 1;
 }
 
-void Digraph::addEdge(VertexId from, VertexId to) {
+void Digraph::addEdge(const VertexId from, const VertexId to) {
     checkVertex(from);
     checkVertex(to);
     successors_[from].push_back(to);
@@ -27,12 +27,12 @@ std::span<const VertexId> Digraph::successors(VertexId v) const {
     return successors_[v];
 }
 
-std::span<const VertexId> Digraph::predecessors(VertexId v) const {
+std::span<const VertexId> Digraph::predecessors(const VertexId v) const {
     checkVertex(v);
     return predecessors_[v];
 }
 
-bool Digraph::hasEdge(VertexId from, VertexId to) const {
+bool Digraph::hasEdge(const VertexId from, const VertexId to) const {
     checkVertex(from);
     checkVertex(to);
     const auto& out = successors_[from];

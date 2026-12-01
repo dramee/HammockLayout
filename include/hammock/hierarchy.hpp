@@ -37,7 +37,7 @@ enum class HammockKind {
 /// Сложность O(h log h + n log n) плюс просмотр гамаков с общими концами.
 [[nodiscard]] std::vector<HammockKind> classifyHammocks(const HammockSet& hammocks);
 
-/// Возвращает нетривиальные простые и составные гамаки.
+/// Возвращает простые и составные гамаки размером больше одной вершины.
 [[nodiscard]] std::vector<Hammock> selectPresentationHammocks(const HammockSet& hammocks);
 
 /// @brief Дерево вложенных гамаков (кластеров).
@@ -104,7 +104,7 @@ private:
 };
 
 /// @brief Строит гамачное представление: дерево всех простых и составных гамаков
-/// (одновершинные гамаки входят в дерево только при наличии петли).
+/// размером больше одной вершины.
 [[nodiscard]] HammockHierarchy buildHammockPresentation(const HammockSet& hammocks);
 
 /// Строит гамачное представление непосредственно из CFG.

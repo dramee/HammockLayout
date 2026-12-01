@@ -181,6 +181,19 @@ TEST(GraphML, OutputCanBeReadBack) {
     }
 }
 
+TEST(GraphML, WritesLoopWithoutSingletonCluster) {
+    const auto document = GraphMLDocument::loadString(R"(<graphml><graph edgedefault="directed">
+        <node id="entry"/><node id="body"/><node id="exit"/>
+        <edge source="entry" target="body"/><edge source="body" target="body"/>
+        <edge source="body" target="exit"/></graph></graphml>)");
+    pugi::xml_document xml;
+    ASSERT_TRUE(xml.load_string(writeHierarchy(document, "entry", "exit").c_str()));
+    EXPECT_EQ(xml.select_nodes("//node[graph]").size(), 1U);
+    const auto loop = xml.select_node("//edge[@source='body' and @target='body']").node();
+    ASSERT_TRUE(loop);
+    EXPECT_EQ(enclosingClusters(loop).size(), 1U);
+}
+
 TEST(GraphML, HammockWithoutEndHasNoEndAttribute) {
     const auto document = GraphMLDocument::loadString(kIfThenElse);
     pugi::xml_document xml;

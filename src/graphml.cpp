@@ -16,15 +16,15 @@
 namespace hammock {
 namespace {
 
-constexpr const char* kGraphMLNamespace = "http://graphml.graphdrawing.org/xmlns";
-constexpr const char* kXsiNamespace = "http://www.w3.org/2001/XMLSchema-instance";
-constexpr const char* kSchemaLocation =
-    "http://graphml.graphdrawing.org/xmlns http://graphml.graphdrawing.org/xmlns/1.0/graphml.xsd";
+constexpr auto kGraphMLNamespace = "https://graphml.graphdrawing.org/xmlns";
+constexpr auto kXsiNamespace = "https://www.w3.org/2001/XMLSchema-instance";
+constexpr auto kSchemaLocation =
+    "https://graphml.graphdrawing.org/xmlns https://graphml.graphdrawing.org/xmlns/1.0/graphml.xsd";
 
 /// Хеш строк с поддержкой гетерогенного поиска по std::string_view.
 struct StringHash {
     using is_transparent = void;
-    std::size_t operator()(std::string_view s) const noexcept { return std::hash<std::string_view>{}(s); }
+    std::size_t operator()(const std::string_view s) const noexcept { return std::hash<std::string_view>{}(s); }
 };
 
 using StringIndex = std::unordered_map<std::string, VertexId, StringHash, std::equal_to<>>;
@@ -61,7 +61,7 @@ void appendShallowCopy(pugi::xml_node parent, const pugi::xml_node& source) {
     }
 }
 
-std::string labelPrefix(HammockKind kind) {
+std::string labelPrefix(const HammockKind kind) {
     switch (kind) {
         case HammockKind::Simple:
             return "Простой гамак";
@@ -74,7 +74,7 @@ std::string labelPrefix(HammockKind kind) {
 }
 
 /// Возвращает @p base или ближайший вариант base_1, base_2, …, отсутствующий в @p used; добавляет его в @p used.
-std::string makeUnique(std::string base, StringSet& used) {
+std::string makeUnique(const std::string& base, StringSet& used) {
     std::string candidate = base;
     for (std::size_t suffix = 1; used.contains(candidate); ++suffix) {
         candidate = base + "_" + std::to_string(suffix);
@@ -236,7 +236,7 @@ GraphMLDocument GraphMLDocument::loadFile(const std::filesystem::path& path) {
     return loadString(buffer.str());
 }
 
-GraphMLDocument GraphMLDocument::loadString(std::string_view xml) {
+GraphMLDocument GraphMLDocument::loadString(const std::string_view xml) {
     auto impl = std::make_unique<Impl>();
     impl->parse(xml);
     return GraphMLDocument(std::move(impl));
@@ -244,9 +244,9 @@ GraphMLDocument GraphMLDocument::loadString(std::string_view xml) {
 
 const Digraph& GraphMLDocument::graph() const noexcept { return impl_->digraph; }
 
-const std::string& GraphMLDocument::nodeId(VertexId v) const { return impl_->ids.at(v); }
+const std::string& GraphMLDocument::nodeId(const VertexId v) const { return impl_->ids.at(v); }
 
-std::optional<VertexId> GraphMLDocument::findNode(std::string_view id) const {
+std::optional<VertexId> GraphMLDocument::findNode(const std::string_view id) const {
     if (const auto it = impl_->index.find(id); it != impl_->index.end()) {
         return it->second;
     }

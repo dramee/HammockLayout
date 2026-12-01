@@ -155,9 +155,7 @@ TEST(PresentationHammocks, BookExample) {
     EXPECT_EQ(compound, expectedCompound);
 
     auto expectedPresentation = expectedSimple;
-    for (const VertexId v : {2U, 7U, 15U}) {
-        expectedPresentation.erase(VertexSet{v});  // {3}, {8}, {16} в нумерации книги
-    }
+    std::erase_if(expectedPresentation, [](const VertexSet& vertices) { return vertices.size() == 1; });
     expectedPresentation.insert(expectedCompound.begin(), expectedCompound.end());
     std::set<VertexSet> selected;
     for (const auto& h : selectPresentationHammocks(hammocks)) {
@@ -166,7 +164,7 @@ TEST(PresentationHammocks, BookExample) {
         std::ranges::sort(key);
         selected.insert(std::move(key));
     }
-    EXPECT_EQ(selected, expectedPresentation);  // {10} и {11} с петлями остаются
+    EXPECT_EQ(selected, expectedPresentation);
 
     const auto hierarchy = buildHammockPresentation(program);
     const auto verticesOf = [&](std::size_t index) {
@@ -175,9 +173,8 @@ TEST(PresentationHammocks, BookExample) {
         std::ranges::sort(key);
         return key;
     };
-    const auto singleton = hierarchy.clusterOf(9);  // {10} в нумерации книги
-    ASSERT_NE(singleton, HammockHierarchy::kRoot);
-    const auto inner = hierarchy.cluster(singleton).parent;
+    const auto inner = hierarchy.clusterOf(9);  // Вершина 10 в нумерации книги.
+    EXPECT_EQ(hierarchy.clusterOf(10), inner);
     ASSERT_NE(inner, HammockHierarchy::kRoot);
     EXPECT_EQ(verticesOf(inner), range(7, 11));
     EXPECT_EQ(hierarchy.cluster(inner).kind, HammockKind::Compound);
@@ -197,7 +194,8 @@ TEST(PresentationHammocks, BookExample) {
     for (const auto child : hierarchy.cluster(inner).children) {
         components.push_back(verticesOf(child));
     }
-    EXPECT_EQ(components, (std::vector<VertexSet>{range(7, 9), range(10, 10), range(11, 11)}));
+    EXPECT_EQ(components, (std::vector<VertexSet>{range(7, 9)}));
+    EXPECT_EQ(hierarchy.cluster(inner).ownVertices, (std::vector<VertexId>{9, 10}));
 }
 
 // Тело цикла из трёх частей: {a, m} и {m, b} — максимальные разложимые гамаки,
@@ -247,21 +245,20 @@ TEST(PresentationHammocks, WholeGraphIsTheCompoundRoot) {
     EXPECT_EQ(root.ownVertices, (std::vector<VertexId>{0, 1, 2, 3, 4}));
 }
 
-TEST(PresentationHammocks, KeepsSingletonWithLoop) {
+TEST(PresentationHammocks, KeepsLoopVertexWithoutSingletonCluster) {
     const ProgramGraph program(test::makeGraph(3, {{0, 1}, {1, 1}, {1, 2}}), 0, 2);
-    const auto hierarchy = buildHammockPresentation(program);
-    ASSERT_EQ(hierarchy.clusters().size(), 2U);
-    ASSERT_EQ(hierarchy.topLevelClusters().size(), 1U);
-    const auto& root = hierarchy.cluster(hierarchy.topLevelClusters()[0]);
-    EXPECT_EQ(root.kind, HammockKind::Compound);
-    EXPECT_EQ(root.hammock.size, 3U);
-    ASSERT_EQ(root.children.size(), 1U);
-    EXPECT_EQ(root.ownVertices, (std::vector<VertexId>{0, 2}));
-    EXPECT_TRUE(hierarchy.topLevelVertices().empty());
-    const auto& child = hierarchy.cluster(root.children.front());
-    EXPECT_EQ(child.kind, HammockKind::Simple);
-    EXPECT_EQ(child.hammock.size, 1U);
-    EXPECT_EQ(child.ownVertices, std::vector<VertexId>{1});
+    const auto hammocks = findHammocks(program);
+    const auto checkRoot = [](const HammockHierarchy& hierarchy) {
+        ASSERT_EQ(hierarchy.clusters().size(), 1U);
+        EXPECT_TRUE(hierarchy.topLevelVertices().empty());
+        const auto& root = hierarchy.cluster(0);
+        EXPECT_EQ(root.kind, HammockKind::Compound);
+        EXPECT_TRUE(root.children.empty());
+        EXPECT_EQ(root.ownVertices, (std::vector<VertexId>{0, 1, 2}));
+        EXPECT_EQ(hierarchy.clusterOf(1), 0U);
+    };
+    checkRoot(buildHammockPresentation(program));
+    checkRoot(buildHammockPresentation(hammocks));
 }
 
 TEST(HammockHierarchy, BuildsTreeAndAssignsEveryVertexOnce) {

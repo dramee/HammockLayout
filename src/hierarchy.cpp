@@ -199,7 +199,7 @@ HammockHierarchy makePresentation(const HammockSet& hammocks, std::span<const Ha
     std::vector<Hammock> family;
     std::vector<HammockKind> kinds;
     for (std::size_t i = 0; i < hammocks.size(); ++i) {
-        if (allKinds[i] != HammockKind::Decomposable && !hammocks[i].isTrivial()) {
+        if (allKinds[i] != HammockKind::Decomposable && hammocks[i].size > 1) {
             family.push_back(hammocks[i]);
             kinds.push_back(allKinds[i]);
         }
@@ -296,7 +296,7 @@ std::vector<Hammock> selectPresentationHammocks(const HammockSet& hammocks) {
     const std::vector<HammockKind> kinds = classifyHammocks(hammocks);
     std::vector<Hammock> result;
     for (std::size_t i = 0; i < hammocks.size(); ++i) {
-        if (kinds[i] != HammockKind::Decomposable && !hammocks[i].isTrivial()) {
+        if (kinds[i] != HammockKind::Decomposable && hammocks[i].size > 1) {
             result.push_back(hammocks[i]);
         }
     }
@@ -413,10 +413,6 @@ HammockHierarchy buildHammockPresentation(const ProgramGraph& program) {
         const std::vector<VertexId>& vertices = component.vertices;
         const std::size_t size = vertices.size();
         if (size == 1) {
-            if (graph.hasEdge(component.start, component.start)) {
-                family.push_back({component.start, component.end, order.size(), 1, true});
-                kinds.push_back(HammockKind::Simple);
-            }
             order.push_back(component.start);
             continue;
         }
@@ -457,7 +453,7 @@ HammockHierarchy buildHammockPresentation(const ProgramGraph& program) {
         const auto localKinds = classifyProgramHammocks(localProgram, localHammocks);
         for (std::size_t i = 0; i < localHammocks.size(); ++i) {
             const Hammock& h = localHammocks[i];
-            if (localKinds[i] != HammockKind::Decomposable && !h.isTrivial()) {
+            if (localKinds[i] != HammockKind::Decomposable && h.size > 1) {
                 const VertexId end = h.end == localExit ? component.end : vertices.at(h.end);
                 family.push_back({vertices[h.start], end, position[h.start], h.size, h.singletonHasLoop});
                 kinds.push_back(localKinds[i]);
